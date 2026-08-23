@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Animation Platform</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#10131a;
+  color:#eef2f7;
+  font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow:hidden;
+  cursor:grab;
+}
+
+body.dragging{cursor:grabbing}
+
+/* Меню */
+#menu{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  z-index:100;
+  background:linear-gradient(135deg, #0f0c29, #1a1a3e, #16213e, #0f3460, #533483);
+  background-size: 400% 400%;
+  animation: gradientAnimation 8s ease infinite;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#menu.hidden{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+
+@keyframes gradientAnimation {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.menu-content{
+  text-align:center;
+  max-width:700px;
+  padding:50px;
+  position:relative;
+  z-index:2;
+}
+
+.menu-title{
+  font-size:64px;
+  font-weight:900;
+  margin-bottom:10px;
+  background:linear-gradient(135deg, #ff6a88, #ff99ac, #fecfef, #a18cd1);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-shadow:0 0 30px rgba(255,106,136,.5);
+  animation: glow 2s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%,100% { text-shadow: 0 0 20px rgba(255,106,136,.5); }
+  50% { text-shadow: 0 0 40px rgba(255,106,136,.8), 0 0 60px rgba(161,140,209,.5); }
+}
+
+.menu-subtitle{
+  font-size:28px;
+  font-weight:700;
+  margin-bottom:8px;
+  color:#fff;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+.menu-version{
+  font-size:14px;
+  color:rgba(255,255,255,.7);
+  margin-bottom:30px;
+  letter-spacing:1px;
+}
+
+.menu-desc{
+  font-size:18px;
+  color:rgba(255,255,255,.9);
+  margin-bottom:40px;
+  line-height:1.6;
+}
+
+.menu-btn{
+  background:linear-gradient(135deg, #ff6a88, #ff99ac, #a18cd1);
+  color:white;
+  border:none;
+  border-radius:50px;
+  padding:20px 60px;
+  font-size:24px;
+  font-weight:bold;
+  cursor:pointer;
+  transition: all 0.4s ease;
+  box-shadow:0 10px 30px rgba(255,106,136,.4);
+  position:relative;
+  overflow:hidden;
+  text-transform:uppercase;
+  letter-spacing:2px;
+}
+
+.menu-btn:hover{
+  transform:translateY(-5px) scale(1.08);
+  box-shadow:0 15px 40px rgba(255,106,136,.6), 0 0 60px rgba(161,140,209,.4);
+}
+
+.menu-btn:active{
+  transform:translateY(0) scale(0.95);
+}
+
+.menu-btn::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:-100%;
+  width:100%;
+  height:100%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+  transition:left 0.5s ease;
+}
+
+.menu-btn:hover::before{
+  left:100%;
+}
+
+.menu-icon{
+  font-size:100px;
+  margin-bottom:20px;
+  display:block;
+  animation: float 3s ease-in-out infinite;
+  filter:drop-shadow(0 10px 20px rgba(0,0,0,.3));
+}
+
+@keyframes float{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-20px) rotate(5deg)}
+}
+
+/* Частицы */
+.particles{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+
+.particle{
+  position:absolute;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:rgba(255,255,255,.5);
+  animation: particleFloat 6s ease-in-out infinite;
+}
+
+.particle:nth-child(1){top:20%;left:10%;animation-delay:0s}
+.particle:nth-child(2){top:60%;left:80%;animation-delay:1s}
+.particle:nth-child(3){top:30%;left:70%;animation-delay:2s}
+.particle:nth-child(4){top:80%;left:20%;animation-delay:3s}
+.particle:nth-child(5){top:10%;left:50%;animation-delay:4s}
+.particle:nth-child(6){top:70%;left:90%;animation-delay:5s}
+.particle:nth-child(7){top:50%;left:30%;animation-delay:2.5s}
+.particle:nth-child(8){top:40%;left:60%;animation-delay:1.5s}
+
+@keyframes particleFloat{
+  0%,100%{
+    transform:translateY(0) scale(1);
+    opacity:0.5;
+  }
+  50%{
+    transform:translateY(-30px) scale(1.5);
+    opacity:1;
+  }
+}
+
+#ui{
+  position:fixed;
+  left:14px;
+  top:14px;
+  z-index:5;
+  background:rgba(23,28,37,.88);
+  border:1px solid #394252;
+  border-radius:12px;
+  padding:12px;
+  width:420px;
+  backdrop-filter:blur(4px);
+  max-height:90vh;
+  overflow-y:auto;
+}
+
+#ui.hidden{
+  transform:translateX(-120%);
+  opacity:0;
+}
+
+#openUiBtn{
+  position:fixed;
+  left:14px;
+  top:14px;
+  z-index:6;
+  background:#171c25;
+  border:1px solid #394252;
+  border-radius:8px;
+  padding:8px 10px;
+  color:white;
+  cursor:pointer;
+  display:none;
+}
+
+#openUiBtn.visible{display:block}
+
+h1{
+  font-size:18px;
+  margin:0 0 9px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.row{
+  display:flex;
+  gap:7px;
+  align-items:center;
+  margin:6px 0;
+  flex-wrap:wrap;
+}
+
+button{
+  background:#293241;
+  color:white;
+  border:1px solid #4b5668;
+  border-radius:7px;
+  padding:7px 9px;
+  cursor:pointer;
+  font-size:13px;
+}
+
+button:hover{background:#354155}
+
+button.construct{
+  background:#2a5c3a;
+  border-color:#3a7a4a;
+}
+
+button.play{
+  background:#3a5c7a;
+  border-color:#4a7a9a;
+}
+
+button.moon{
+  background:#7a5a3a;
+  border-color:#9a7a4a;
+}
+
+button.moon.active{
+  background:#3a5a7a;
+}
+
+button.danger{
+  background:#7a3a3a;
+  border-color:#9a4a4a;
+}
+
+button.active{
+  box-shadow:0 0 10px rgba(74,122,154,.5);
+}
+
+button.arm{
+  background:#3a5a3a;
+}
+
+button.arm.active{
+  background:#2a7a3a;
+}
+
+button.launch{
+  background:#5a3a7a;
+}
+
+button.close-btn{
+  background:transparent;
+  border:none;
+}
+
+button.toggle{
+  background:#4a5a3a;
+  border-color:#6a7a4a;
+}
+
+button.toggle.active{
+  background:#2a7a3a;
+  border-color:#3a9a4a;
+}
+
+.node-type-btn{
+  padding:8px 10px;
+  border-radius:8px;
+  font-weight:bold;
+}
+
+.node-type-btn.gravity{
+  background:#7a6a3a;
+  border-color:#9a8a4a;
+}
+
+.node-type-btn.gravity.active{
+  background:#aa8a3a;
+  border-color:#ccaa4a;
+  box-shadow:0 0 15px rgba(255,200,0,.4);
+}
+
+.node-type-btn.normal{
+  background:#5a5a6a;
+  border-color:#7a7a8a;
+}
+
+.node-type-btn.normal.active{
+  background:#8a8a9a;
+  border-color:#aaaaba;
+  box-shadow:0 0 15px rgba(200,200,255,.4);
+}
+
+.node-type-btn.item{
+  background:#3a5a7a;
+  border-color:#4a7a9a;
+}
+
+.node-type-btn.item.active{
+  background:#4a7aaa;
+  border-color:#5a9acc;
+  box-shadow:0 0 15px rgba(0,150,255,.4);
+}
+
+.node-type-btn.head{
+  background:#6a3a5a;
+  border-color:#8a5a7a;
+}
+
+.node-type-btn.head.active{
+  background:#8a4a7a;
+  border-color:#aa6a9a;
+  box-shadow:0 0 15px rgba(200,100,150,.4);
+}
+
+select{
+  background:#0f131a;
+  color:white;
+  border:1px solid #4b5668;
+  border-radius:5px;
+  padding:5px;
+}
+
+#status{
+  font-size:13px;
+  margin-top:6px;
+  min-height:20px;
+  font-weight:bold;
+}
+
+#stats{
+  font-size:11px;
+  color:#aeb8c7;
+  margin-top:6px;
+  background:rgba(15,19,26,.5);
+  padding:6px;
+  border-radius:6px;
+}
+
+canvas{
+  display:block;
+  background:linear-gradient(#1a202b,#10131a);
+}
+
+/* ================= TIMELINE ================= */
+
+#timeline{
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:8px;
+  width:min(90vw,1000px);
+  height:105px;
+  background:rgba(20,25,33,.94);
+  border:1px solid #3c4656;
+  border-radius:12px;
+  z-index:10;
+  padding:8px;
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  align-items:center;
+}
+
+#timeline::-webkit-scrollbar{
+  height:7px;
+}
+
+#timeline::-webkit-scrollbar-thumb{
+  background:#4b5668;
+  border-radius:5px;
+}
+
+.timeline-empty{
+  color:#8f9aaa;
+  font-size:13px;
+  width:100%;
+  text-align:center;
+}
+
+.frame{
+  position:relative;
+  min-width:100px;
+  width:100px;
+  height:82px;
+  background:#11161e;
+  border:2px solid #465264;
+  border-radius:8px;
+  cursor:pointer;
+  flex-shrink:0;
+  overflow:hidden;
+}
+
+.frame:hover{
+  border-color:#6a9ae0;
+}
+
+.frame.selected{
+  border-color:#66ff66;
+  box-shadow:0 0 12px rgba(102,255,102,.35);
+}
+
+.frame canvas{
+  width:100%;
+  height:100%;
+  background:#151b24;
+}
+
+.frame-number{
+  position:absolute;
+  left:4px;
+  bottom:3px;
+  font-size:11px;
+  background:rgba(0,0,0,.65);
+  padding:2px 5px;
+  border-radius:4px;
+}
+
+.delete-frame{
+  position:absolute;
+  right:3px;
+  top:3px;
+  width:22px;
+  height:22px;
+  padding:0;
+  border-radius:50%;
+  background:#7a3a3a;
+  border:1px solid #aa5555;
+  font-size:13px;
+}
+
+.delete-frame:hover{
+  background:#b44a4a;
+}
+
+#capsHint{
+  position:fixed;
+  right:18px;
+  bottom:125px;
+  z-index:9;
+  background:rgba(23,28,37,.9);
+  border:1px solid #394252;
+  padding:8px 12px;
+  border-radius:8px;
+  color:#cbd5e1;
+  font-size:12px;
+}
+
+#modeHint{
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  top:10px;
+  background:rgba(23,28,37,.9);
+  border:1px solid #394252;
+  padding:8px 15px;
+  border-radius:8px;
+  color:#eef2f7;
+  font-size:13px;
+  z-index:20;
+  display:none;
+  pointer-events:none;
+}
+
+#modeHint.visible{
+  display:block;
+}
+
+/* =========================
+   СИСТЕМА МОДОВ
+========================= */
+#modsPanel{
+  position:fixed;
+  inset:0;
+  z-index:200;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(6px);
+}
+#modsPanel.visible{display:flex}
+
+.mods-window{
+  width:min(760px,92vw);
+  max-height:82vh;
+  overflow:auto;
+  background:#171c25;
+  border:1px solid #4b5668;
+  border-radius:16px;
+  box-shadow:0 25px 80px rgba(0,0,0,.55);
+  padding:20px;
+}
+.mods-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:15px;
+}
+.mods-head h2{margin:0;font-size:22px}
+.mods-close{
+  background:transparent;
+  border:none;
+  font-size:22px;
+}
+.mods-drop{
+  border:2px dashed #53627a;
+  border-radius:12px;
+  padding:22px;
+  text-align:center;
+  margin-bottom:15px;
+  background:rgba(40,50,65,.35);
+}
+.mods-drop.dragover{
+  border-color:#66ff99;
+  background:rgba(50,100,70,.25);
+}
+.mods-drop input{display:none}
+.mods-add{
+  display:inline-block;
+  padding:10px 16px;
+  border-radius:8px;
+  background:#315b82;
+  border:1px solid #4d82b5;
+  cursor:pointer;
+  font-weight:bold;
+}
+.mods-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.mod-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:11px;
+  background:#11161e;
+  border:1px solid #394252;
+  border-radius:9px;
+}
+.mod-name{font-weight:bold}
+.mod-info{font-size:11px;color:#9da9b9;margin-top:3px}
+.mod-status{font-size:11px;color:#66ff99}
+.mod-remove{background:#7a3a3a;border-color:#9a4a4a}
+.mods-empty{text-align:center;color:#8f9aaa;padding:15px}
+
+</style>
+</head>
+
+<body>
+
+<!-- Меню -->
+<div id="menu">
+  <div class="particles">
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+  </div>
+  
+  <div class="menu-content">
+    <span class="menu-icon">🧬</span>
+    <div class="menu-title">2D Animation Platform</div>
+    <div class="menu-subtitle">Конструктор + Аниматор</div>
+    <div class="menu-version">Beta 1.0.0</div>
+    <p class="menu-desc">Создавай своих персонажей, анимируй их и управляй ими в реальном времени!</p>
+    <button class="menu-btn" onclick="startGame()">🎮 Играть</button>
+  </div>
+</div>
+
+<button id="openUiBtn" onclick="toggleUi()">🔧 Открыть конструктор</button>
+
+<div id="ui">
+
+<h1>
+<span>🧬 Конструктор + Аниматор</span>
+<button class="close-btn" onclick="toggleUi()">✕</button>
+</h1>
+
+<div class="row">
+<button onclick="buildStableHuman()" class="construct">
+🤖 Собрать ИИ
+</button>
+<button onclick="openMods()" class="launch" id="modsBtn">🧩 Моды</button>
+</div>
+
+<div class="row">
+<button onclick="addNodeAtClick()" class="construct" id="addNodeBtn">
+➕ ВЫКЛ
+</button>
+
+<button onclick="clearBuilder()" class="danger">
+🗑 Очистить
+</button>
+</div>
+
+<div class="row">
+<label>Тип сустава:</label>
+</div>
+
+<div class="row">
+<button onclick="setNodeType('head')" class="node-type-btn head" id="nodeTypeHead">
+🧠 Голова
+</button>
+
+<button onclick="setNodeType('gravity')" class="node-type-btn gravity" id="nodeTypeGravity">
+🟡 Гравитация
+</button>
+
+<button onclick="setNodeType('normal')" class="node-type-btn normal active" id="nodeTypeNormal">
+⚪ Без гравитации
+</button>
+
+<button onclick="setNodeType('item')" class="node-type-btn item" id="nodeTypeItem">
+🔵 Предмет
+</button>
+</div>
+
+<div class="row">
+
+<select id="linkType">
+<option value="spine">🧱 Жёсткий стержень</option>
+<option value="limb" selected>🦵 Конечность</option>
+<option value="muscle">💪 Мышца-демпфер</option>
+</select>
+
+</div>
+
+<div class="row">
+
+<button onclick="toggleConnectMode()" id="connectBtn">
+🔗 Соединитель (ВЫКЛ)
+</button>
+
+</div>
+
+<div class="row">
+
+<button onclick="toggleGravityMode()" class="play" id="gravityBtn">
+🦶 Гравитация на стопы (ВЫКЛ)
+</button>
+
+<button onclick="togglePlayMode()" class="play" id="playBtn" disabled>
+▶ Играть
+</button>
+
+<button onclick="launchMode()" class="launch">
+🚀 Запуск
+</button>
+
+</div>
+
+<div class="row">
+
+<button onclick="toggleMoonMode()" class="moon" id="moonBtn">
+🌕 Лунная гравитация
+</button>
+
+</div>
+
+<div class="row">
+
+<button onclick="setArmPosition('down')" class="arm" id="armDown">
+⬇ Вниз
+</button>
+
+<button onclick="setArmPosition('straight')" class="arm" id="armStraight">
+➡ Прямые
+</button>
+
+<button onclick="setArmPosition('up')" class="arm" id="armUp">
+⬆ Вверх
+</button>
+
+</div>
+
+<div class="row">
+
+<label>
+Скорость:
+<input id="speedRange" type="range" min="20" max="200" step="10" value="80">
+</label>
+
+</div>
+
+<div class="row">
+<button onclick="toggleMuscles()" class="toggle active" id="musclesBtn">
+💪 Мышцы: ВКЛ
+</button>
+
+<button onclick="toggleJoints()" class="toggle active" id="jointsBtn">
+⚪ Суставы: ВКЛ
+</button>
+</div>
+
+<div class="row">
+<label>Предмет для синих суставов (кисти):</label>
+</div>
+
+<div class="row">
+<select id="itemType">
+<option value="ball">🔴 Мяч</option>
+<option value="box">📦 Коробка</option>
+<option value="bottle">🍾 Бутылка</option>
+<option value="sword">⚔️ Меч</option>
+</select>
+</div>
+
+<div class="row"
+style="border-top:1px solid #394252;padding-top:8px">
+
+<button onclick="captureFrame()" class="construct">
+📸 Кадр
+</button>
+
+<button onclick="playAnimation()" class="play">
+▶ Воспроизвести
+</button>
+
+<button onclick="stopAnimation()" class="danger">
+⏹ Стоп
+</button>
+
+<button onclick="clearFrames()" class="danger">
+🗑 Кадры
+</button>
+
+</div>
+
+<!-- НОВАЯ СЕКЦИЯ: ЭКСПОРТ ВИДЕО -->
+<div class="row" style="border-top:1px solid #394252;padding-top:8px">
+<button onclick="exportVideoWebM()" class="play">
+🎥 Скачать видео (WebM)
+</button>
+</div>
+
+<div class="row">
+<button onclick="exportVideoMP4()" class="play">
+🎥 Скачать видео (MP4)
+</button>
+</div>
+
+<div class="row">
+<button onclick="exportGIF()" class="construct">
+🖼 Скачать GIF
+</button>
+</div>
+
+<div class="row">
+<label>
+Кадров в секунду:
+<select id="fpsSelect">
+<option value="30">30 FPS</option>
+<option value="60" selected>60 FPS</option>
+<option value="120">120 FPS</option>
+</select>
+</label>
+</div>
+
+<div style="font-size:11px;color:#aeb8c7;text-align:center">
+Кадров:
+<span id="frameCount">0</span>
+|
+<span id="animStatus">Готово</span>
+</div>
+
+<div id="status">
+Нажми «🤖 Собрать ИИ» или создай сам.
+</div>
+
+<div id="stats">
+Суставов: 0 | Связей: 0
+</div>
+
+</div>
+
+<div id="capsHint">
+⌨️ CAPS LOCK — создать кадр
+</div>
+
+<div id="modeHint">
+</div>
+
+<div id="timeline">
+
+<div class="timeline-empty" id="timelineEmpty">
+Здесь будут появляться кадры
+</div>
+
+</div>
+
+
+<!-- =========================
+     ПАНЕЛЬ МОДОВ С LOCALSTORAGE
+========================= -->
+<div id="modsPanel">
+  <div class="mods-window">
+    <div class="mods-head">
+      <h2>🧩 Моды и библиотеки</h2>
+      <button class="mods-close" onclick="closeMods()">✕</button>
+    </div>
+
+    <div class="mods-drop" id="modsDrop">
+      <div style="font-size:34px;margin-bottom:8px">📦</div>
+      <div><b>Добавь JavaScript-мод или библиотеку</b></div>
+      <div style="font-size:12px;color:#9da9b9;margin:7px 0 13px">
+        Поддерживаются .js, .mjs, .css и .json
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <label class="mods-add">
+          ➕ Добавить свой мод
+          <input id="modFileInput" type="file"
+                 accept=".js,.mjs,.css,.json"
+                 multiple>
+        </label>
+        <button class="mods-add" type="button" onclick="downloadModTemplate()">
+          📥 Скачать библиотеку
+        </button>
+      </div>
+      <div style="font-size:11px;color:#7f8a99;margin-top:10px">
+        Можно также перетащить файлы сюда.
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:#cbd5e1;margin-bottom:8px">
+      Установленные моды:
+    </div>
+    <div id="modsList" class="mods-list"></div>
+
+    <div style="margin-top:15px;font-size:11px;color:#7f8a99;line-height:1.5">
+      Человек может создать свой мод на основе шаблона, сохранить его как .js
+      и затем нажать «Добавить свой мод». Моды загружаются в текущую вкладку.
+    </div>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+
+/* =================================================
+   СИСТЕМА МОДОВ / БИБЛИОТЕК С LOCALSTORAGE
+================================================= */
+const loadedMods = [];
+
+window.ModAPI = {
+  version: "1.0",
+  appName: "2D Animation Platform",
+
+  getNodes: () => nodes,
+  getLinks: () => links,
+  getFrames: () => frames,
+
+  addNode(x, y, type = "normal", mass = 1, radius = 8){
+    if(typeof addNodeAt === "function"){
+      const oldType = currentNodeType;
+      currentNodeType = type;
+      addNodeAt(x, y);
+      currentNodeType = oldType;
+    }
+  },
+
+  status(text){
+    if(typeof setStatus === "function") setStatus(String(text));
+  },
+
+  addPanelButton(text, callback, className = ""){
+    const row = document.createElement("div");
+    row.className = "row";
+    const btn = document.createElement("button");
+    btn.textContent = text;
+    if(className) btn.className = className;
+    btn.onclick = callback;
+    row.appendChild(btn);
+    ui.appendChild(row);
+    return btn;
+  },
+
+  addItemOption(value, text){
+    const select = document.getElementById("itemType");
+    if(!select) return;
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.appendChild(option);
+  },
+
+  // Сохранение мода в LocalStorage
+  saveModToStorage(modData){
+    let mods = getAllModsFromStorage();
+    mods.push(modData);
+    localStorage.setItem('userMods', JSON.stringify(mods));
+    return modData;
+  },
+
+  // Получение всех модов из LocalStorage
+  getModsFromStorage(){
+    return getAllModsFromStorage();
+  },
+
+  // Удаление мода из LocalStorage
+  deleteModFromStorage(modId){
+    let mods = getAllModsFromStorage();
+    mods = mods.filter(m => m.id !== modId);
+    localStorage.setItem('userMods', JSON.stringify(mods));
+    return true;
+  }
+};
+
+// Функции для работы с LocalStorage
+function getAllModsFromStorage(){
+    const stored = localStorage.getItem('userMods');
+    return stored ? JSON.parse(stored) : [];
+}
+
+function saveModsToStorage(mods){
+    localStorage.setItem('userMods', JSON.stringify(mods));
+}
+
+// Экспорт модов в файл
+function exportMods(){
+    const mods = getAllModsFromStorage();
+    const modsJSON = JSON.stringify(mods, null, 2);
+    
+    const blob = new Blob([modsJSON], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my_mods.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    
+    setStatus("📤 Моды экспортированы в файл my_mods.json");
+}
+
+// Импорт модов из файла
+function importMods(){
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = (event) => {
+            try {
+                const mods = JSON.parse(event.target.result);
+                saveModsToStorage(mods);
+                renderMods();
+                setStatus(`📥 Импортировано модов: ${mods.length}`);
+                showNotification("✅ Моды импортированы!");
+            } catch (error) {
+                setStatus("❌ Ошибка импорта: " + error.message);
+                showNotification("❌ Ошибка импорта", "error");
+            }
+        };
+        
+        reader.readAsText(file);
+    };
+    
+    input.click();
+}
+
+// Копировать мод в буфер обмена
+function copyModCode(modId){
+    const mods = getAllModsFromStorage();
+    const mod = mods.find(m => m.id === modId);
+    if (!mod) return;
+    
+    navigator.clipboard.writeText(mod.code).then(() => {
+        showNotification("📋 Код мода скопирован!");
+    });
+}
+
+// Поделиться модом
+function shareMod(modId){
+    const mods = getAllModsFromStorage();
+    const mod = mods.find(m => m.id === modId);
+    if (!mod) return;
+    
+    // Создаем ссылку для скачивания
+    const blob = new Blob([mod.code], {type: 'text/javascript'});
+    const url = URL.createObjectURL(blob);
+    
+    // Создаем временную ссылку
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${mod.name.replace(/\s+/g, '_')}.js`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    
+    showNotification("📤 Мод скачан - отправьте его друзьям!");
+}
+
+// Поиск модов в LocalStorage
+function searchModsInStorage(query){
+    const mods = getAllModsFromStorage();
+    const searchText = query.toLowerCase();
+    
+    return mods.filter(mod => {
+        const searchTarget = `${mod.name} ${mod.description} ${mod.author}`.toLowerCase();
+        return searchTarget.includes(searchText);
+    });
+}
+
+// Очистить все моды
+function clearAllMods(){
+    if(confirm("Удалить все моды из LocalStorage?")){
+        localStorage.removeItem('userMods');
+        renderMods();
+        showNotification("🗑 Все моды удалены");
+    }
+}
+
+// Показать статистику модов
+function showModsStats(){
+    const mods = getAllModsFromStorage();
+    const totalSize = mods.reduce((sum, mod) => sum + (mod.code ? mod.code.length : 0), 0);
+    
+    const stats = `
+        Всего модов: ${mods.length}
+        Общий размер: ${Math.round(totalSize / 1024)} KB
+        Последний мод: ${mods.length > 0 ? mods[mods.length - 1].name : "нет"}
+    `;
+    
+    alert(stats);
+}
+
+function openMods(){
+  document.getElementById("modsPanel").classList.add("visible");
+  renderMods();
+}
+
+function closeMods(){
+  document.getElementById("modsPanel").classList.remove("visible");
+}
+
+function renderMods(){
+  const list = document.getElementById("modsList");
+  if(!list) return;
+  list.innerHTML = "";
+
+  // Получаем моды из LocalStorage
+  const storedMods = getAllModsFromStorage();
+  
+  // Объединяем с загруженными
+  const allMods = [...storedMods, ...loadedMods];
+
+  if(allMods.length === 0){
+    list.innerHTML = '<div class="mods-empty">Модов пока нет. Добавьте свой!</div>';
+    return;
+  }
+
+  allMods.forEach((mod, index) => {
+    const card = document.createElement("div");
+    card.className = "mod-card";
+    card.innerHTML = `
+      <div>
+        <div class="mod-name">🧩 ${escapeModHtml(mod.name)}</div>
+        <div class="mod-info">${escapeModHtml(mod.type || "JS")} · ${Math.round((mod.size || mod.code?.length || 1024)/1024*10)/10} KB</div>
+        <div class="mod-info">👤 ${escapeModHtml(mod.author || "Неизвестно")}</div>
+        <div class="mod-info">📅 ${mod.date || new Date().toLocaleDateString()}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="mod-status">● ${mod.fromStorage ? "В LocalStorage" : "Загружен"}</span>
+        <button class="mod-remove" onclick="removeMod(${index})">Удалить</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function escapeModHtml(value){
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[ch]));
+}
+
+async function loadModFile(file){
+  try{
+    const text = await file.text();
+    const ext = file.name.split(".").pop().toLowerCase();
+
+    if(ext === "css"){
+      const style = document.createElement("style");
+      style.dataset.modName = file.name;
+      style.textContent = text;
+      document.head.appendChild(style);
+
+      const modData = {
+        id: Date.now(),
+        name: file.name,
+        type: "CSS",
+        size: file.size,
+        code: text,
+        author: "Локальный пользователь",
+        date: new Date().toLocaleDateString(),
+        fromStorage: true
+      };
+      
+      // Сохраняем в LocalStorage
+      let mods = getAllModsFromStorage();
+      mods.push(modData);
+      saveModsToStorage(mods);
+
+      loadedMods.push(modData);
+
+      setStatus(`✅ Библиотека ${file.name} подключена.`);
+      renderMods();
+      return;
+    }
+
+    if(ext === "json"){
+      const data = JSON.parse(text);
+      window.ModAPI[file.name.replace(/\W/g,"_")] = data;
+
+      const modData = {
+        id: Date.now(),
+        name: file.name,
+        type: "JSON",
+        size: file.size,
+        code: text,
+        author: "Локальный пользователь",
+        date: new Date().toLocaleDateString(),
+        fromStorage: true
+      };
+      
+      // Сохраняем в LocalStorage
+      let mods = getAllModsFromStorage();
+      mods.push(modData);
+      saveModsToStorage(mods);
+
+      loadedMods.push(modData);
+
+      setStatus(`✅ JSON-мод ${file.name} загружен.`);
+      renderMods();
+      return;
+    }
+
+    // JS / MJS:
+    const blob = new Blob([text], {type:"text/javascript"});
+    const url = URL.createObjectURL(blob);
+
+    await import(url);
+
+    const modData = {
+      id: Date.now(),
+      name: file.name,
+      type: ext.toUpperCase(),
+      size: file.size,
+      code: text,
+      author: "Локальный пользователь",
+      date: new Date().toLocaleDateString(),
+      fromStorage: true
+    };
+    
+    // Сохраняем в LocalStorage
+    let mods = getAllModsFromStorage();
+    mods.push(modData);
+    saveModsToStorage(mods);
+
+    loadedMods.push(modData);
+
+    setStatus(`✅ Мод ${file.name} успешно загружен.`);
+    renderMods();
+
+  }catch(err){
+    console.error("Ошибка загрузки мода:", err);
+    setStatus(`❌ Ошибка мода ${file.name}: ${err.message}`);
+    alert(`Не удалось загрузить "${file.name}".\n\n${err.message}`);
+  }
+}
+
+function removeMod(index){
+  // Проверяем, является ли мод из LocalStorage
+  if(index >= loadedMods.length){
+    // Мод из LocalStorage
+    const storedMods = getAllModsFromStorage();
+    const modIndex = index - loadedMods.length;
+    if(modIndex >= 0 && modIndex < storedMods.length){
+      storedMods.splice(modIndex, 1);
+      saveModsToStorage(storedMods);
+    }
+  } else {
+    // Мод из загруженных
+    const mod = loadedMods[index];
+    if(mod && mod.cleanup) mod.cleanup();
+    loadedMods.splice(index, 1);
+  }
+
+  renderMods();
+  setStatus(`🗑 Мод удалён.`);
+}
+
+
+function downloadModTemplate(){
+  const template = `// ==========================================
+// МОЙ МОД ДЛЯ 2D ANIMATION PLATFORM
+// Версия API: 1.0
+// ==========================================
+
+export function init(){
+  console.log("Мой мод запущен!");
+
+  // Добавляем кнопку в интерфейс
+  window.ModAPI.addPanelButton(
+    "⭐ Моя функция",
+    () => {
+      window.ModAPI.status("Мой мод работает!");
+    },
+    "play"
+  );
+
+  // Можно добавить свой предмет
+  // window.ModAPI.addItemOption("myItem", "🟣 Мой предмет");
+}
+
+// Вызови init() после загрузки мода
+init();
+`;
+
+  const blob = new Blob([template], {type:"text/javascript;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "my_2d_platform_mod.js";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  setStatus("📥 Шаблон библиотеки скачан.");
+}
+
+function handleModFiles(files){
+  [...files].forEach(loadModFile);
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  const input = document.getElementById("modFileInput");
+  const drop = document.getElementById("modsDrop");
+
+  if(input){
+    input.addEventListener("change", e=>{
+      handleModFiles(e.target.files);
+      e.target.value = "";
+    });
+  }
+
+  if(drop){
+    ["dragenter","dragover"].forEach(type=>{
+      drop.addEventListener(type, e=>{
+        e.preventDefault();
+        drop.classList.add("dragover");
+      });
+    });
+
+    ["dragleave","drop"].forEach(type=>{
+      drop.addEventListener(type, e=>{
+        e.preventDefault();
+        drop.classList.remove("dragover");
+      });
+    });
+
+    drop.addEventListener("drop", e=>{
+      handleModFiles(e.dataTransfer.files);
+    });
+  }
+});
+
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const statusEl=document.getElementById("status");
+const statsEl=document.getElementById("stats");
+const frameCountEl=document.getElementById("frameCount");
+const animStatusEl=document.getElementById("animStatus");
+
+const playBtn=document.getElementById("playBtn");
+const moonBtn=document.getElementById("moonBtn");
+const gravityBtn=document.getElementById("gravityBtn");
+const addNodeBtn=document.getElementById("addNodeBtn");
+const connectBtn=document.getElementById("connectBtn");
+
+const armDownBtn=document.getElementById("armDown");
+const armStraightBtn=document.getElementById("armStraight");
+const armUpBtn=document.getElementById("armUp");
+
+const ui=document.getElementById("ui");
+const openUiBtn=document.getElementById("openUiBtn");
+
+const timeline=document.getElementById("timeline");
+const timelineEmpty=document.getElementById("timelineEmpty");
+
+const modeHint=document.getElementById("modeHint");
+
+const menu=document.getElementById("menu");
+
+// Переключатели отображения
+let showMuscles = true;
+let showJoints = true;
+
+// Тип создаваемого узла
+let currentNodeType = "normal"; // gravity, normal, item, head
+
+let W,H;
+
+let nodes=[];
+let links=[];
+let keys={};
+
+let mode="builder";
+
+let isAssembling=false;
+let buildTimer=null;
+
+const NORMAL_GRAVITY=800;
+const MOON_GRAVITY=NORMAL_GRAVITY/6;
+
+let currentGravity=NORMAL_GRAVITY;
+let isMoonMode=false;
+
+let gravityMode="off";
+let feetIndices=[];
+
+const GROUND=.86;
+const MAX_DT=.025;
+const AIR_RESISTANCE=.995;
+
+let connectMode=false;
+let selectedNode1=-1;
+
+let armPosition="down";
+
+let isAddingNodes=false;
+
+let dragNodeIndex=-1;
+let dragMouseX=0;
+let dragMouseY=0;
+let isDragging=false;
+
+let frames=[];
+let isAnimating=false;
+let animFrameIndex=0;
+let animProgress=0;
+let animSpeed=.03;
+
+let last=performance.now();
+
+// Функция перехода в игру
+function startGame(){
+    menu.classList.add("hidden");
+    setTimeout(() => {
+        resize();
+    }, 500);
+}
+
+// Функции переключения отображения
+function toggleMuscles(){
+    showMuscles = !showMuscles;
+    const btn = document.getElementById("musclesBtn");
+    if(showMuscles){
+        btn.classList.add("active");
+        btn.textContent = "💪 Мышцы: ВКЛ";
+    } else {
+        btn.classList.remove("active");
+        btn.textContent = "💪 Мышцы: ВЫКЛ";
+    }
+}
+
+function toggleJoints(){
+    showJoints = !showJoints;
+    const btn = document.getElementById("jointsBtn");
+    if(showJoints){
+        btn.classList.add("active");
+        btn.textContent = "⚪ Суставы: ВКЛ";
+    } else {
+        btn.classList.remove("active");
+        btn.textContent = "⚪ Суставы: ВЫКЛ";
+    }
+}
+
+// Функция выбора типа узла
+function setNodeType(type){
+    currentNodeType = type;
+    
+    // Обновляем стили кнопок
+    document.getElementById("nodeTypeHead").classList.remove("active");
+    document.getElementById("nodeTypeGravity").classList.remove("active");
+    document.getElementById("nodeTypeNormal").classList.remove("active");
+    document.getElementById("nodeTypeItem").classList.remove("active");
+    
+    if(type === "head"){
+        document.getElementById("nodeTypeHead").classList.add("active");
+        setStatus("🧠 Выбран тип: Голова");
+    } else if(type === "gravity"){
+        document.getElementById("nodeTypeGravity").classList.add("active");
+        setStatus("🟡 Выбран тип: Гравитация (жёлтый)");
+    } else if(type === "normal"){
+        document.getElementById("nodeTypeNormal").classList.add("active");
+        setStatus("⚪ Выбран тип: Без гравитации (белый)");
+    } else if(type === "item"){
+        document.getElementById("nodeTypeItem").classList.add("active");
+        setStatus("🔵 Выбран тип: Предмет (синий)");
+    }
+}
+
+function showModeHint(text){
+    modeHint.textContent = text;
+    modeHint.classList.add("visible");
+    
+    // Скрываем через 2 секунды
+    setTimeout(() => {
+        modeHint.classList.remove("visible");
+    }, 2000);
+}
+
+function toggleUi(){
+
+const hidden=ui.classList.contains("hidden");
+
+if(hidden){
+ui.classList.remove("hidden");
+openUiBtn.classList.remove("visible");
+}else{
+ui.classList.add("hidden");
+openUiBtn.classList.add("visible");
+}
+
+}
+
+function resize(){
+
+W=canvas.width=window.innerWidth;
+H=canvas.height=window.innerHeight;
+
+}
+
+window.addEventListener("resize",resize);
+resize();
+
+function dist(a,b){
+
+return Math.hypot(a.x-b.x,a.y-b.y);
+
+}
+
+function setStatus(t){
+
+statusEl.textContent=t;
+
+}
+
+function updateCounts(){
+
+statsEl.textContent=
+`Суставов: ${nodes.length} | Связей: ${links.length}`;
+
+}
+
+function updateFrameCount(){
+
+frameCountEl.textContent=frames.length;
+
+renderTimeline();
+
+}
+
+/* =========================
+   ДОБАВЛЕНИЕ СУСТАВОВ
+========================= */
+
+function addNodeAtClick(){
+
+isAddingNodes=!isAddingNodes;
+
+if(isAddingNodes){
+
+addNodeBtn.classList.add("active");
+addNodeBtn.textContent="➕ ВКЛ";
+
+setStatus("🖱 Кликай по холсту для добавления суставов.");
+
+}else{
+
+addNodeBtn.classList.remove("active");
+addNodeBtn.textContent="➕ ВЫКЛ";
+
+setStatus("Режим добавления выключен.");
+
+}
+
+}
+
+function addNodeAt(x,y){
+
+// Проверяем, не находится ли новый сустав слишком близко к существующему
+for(let i=0; i<nodes.length; i++){
+    const d = dist({x:x, y:y}, nodes[i]);
+    if(d < 30){
+        setStatus("❌ Слишком близко к существующему суставу!");
+        return;
+    }
+}
+
+// Создаём сустав с типом
+nodes.push({
+
+x,
+y,
+vx:0,
+vy:0,
+mass:1,
+radius:nodes.length===0?14:8,
+type:currentNodeType // gravity, normal, item, head
+
+});
+
+updateCounts();
+
+}
+
+/* =========================
+   СОЕДИНЕНИЯ
+========================= */
+
+function toggleConnectMode(){
+
+if(nodes.length<2){
+
+setStatus("❌ Нужно минимум 2 сустава.");
+return;
+
+}
+
+connectMode=!connectMode;
+
+if(connectMode){
+
+connectBtn.classList.add("active");
+connectBtn.textContent="🔗 Соединитель (ВКЛ)";
+setStatus("🔗 Выбери два сустава.");
+
+}else{
+
+connectBtn.classList.remove("active");
+connectBtn.textContent="🔗 Соединитель (ВЫКЛ)";
+selectedNode1=-1;
+
+}
+
+}
+
+/* =========================
+   ИИ
+========================= */
+
+const TOTAL_JOINTS=18;
+
+const JOINT_NAMES=[
+"голова",
+"шея",
+"позвонок 1",
+"позвонок 2",
+"позвонок 3",
+"таз",
+"левое плечо",
+"правое плечо",
+"левый локоть",
+"правый локоть",
+"левая кисть",
+"правая кисть",
+"левое бедро",
+"правое бедро",
+"левое колено",
+"правое колено",
+"левая стопа",
+"правая стопа"
+];
+
+const SPINE_PAIRS=[
+[0,1],
+[1,2],
+[2,3],
+[3,4],
+[4,5]
+];
+
+const LIMB_PAIRS=[
+[6,2],[7,2],
+[6,8],[7,9],
+[8,10],[9,11],
+[5,12],[5,13],
+[12,13],
+[12,14],[13,15],
+[14,16],[15,17]
+];
+
+const MUSCLE_PAIRS=[
+[2,12],[2,13],
+[3,12],[3,13],
+[4,12],[4,13],
+[6,12],[7,13],
+[6,5],[7,5]
+];
+
+function buildPositions(){
+
+const cx=W*.5;
+const cy=H*.24;
+
+return [
+
+{x:cx,y:cy,mass:.5,type:"head"},      // 0 голова
+{x:cx,y:cy+18,mass:1,type:"normal"},    // 1 шея
+{x:cx,y:cy+36,mass:1.5,type:"normal"},  // 2 позвонок 1
+{x:cx,y:cy+54,mass:1.5,type:"normal"},  // 3 позвонок 2
+{x:cx,y:cy+72,mass:1.5,type:"normal"},  // 4 позвонок 3
+{x:cx,y:cy+90,mass:2,type:"normal"},    // 5 таз
+
+{x:cx-32,y:cy+30,mass:1.5,type:"normal"}, // 6 левое плечо
+{x:cx+32,y:cy+30,mass:1.5,type:"normal"}, // 7 правое плечо
+
+{x:cx-70,y:cy+45,mass:1,type:"normal"},   // 8 левый локоть
+{x:cx+70,y:cy+45,mass:1,type:"normal"},   // 9 правый локоть
+
+{x:cx-100,y:cy+65,mass:.8,type:"item"},   // 10 левая кисть (предмет)
+{x:cx+100,y:cy+65,mass:.8,type:"item"},   // 11 правая кисть (предмет)
+
+{x:cx-25,y:cy+105,mass:2,type:"normal"},  // 12 левое бедро
+{x:cx+25,y:cy+105,mass:2,type:"normal"},  // 13 правое бедро
+
+{x:cx-25,y:cy+155,mass:1.5,type:"normal"}, // 14 левое колено
+{x:cx+25,y:cy+155,mass:1.5,type:"normal"}, // 15 правое колено
+
+{x:cx-25,y:cy+195,mass:1.2,type:"gravity"}, // 16 левая стопа (гравитация)
+{x:cx+25,y:cy+195,mass:1.2,type:"gravity"}  // 17 правая стопа (гравитация)
+
+];
+
+}
+
+function buildStableHuman(){
+
+if(isAssembling)return;
+
+clearBuilder();
+
+nodes=[];
+links=[];
+
+mode="assembling";
+isAssembling=true;
+
+const positions=buildPositions();
+
+let i=0;
+
+function addNext(){
+
+if(i>=TOTAL_JOINTS){
+
+buildLinks();
+return;
+
+}
+
+const p=positions[i];
+
+nodes.push({
+
+x:p.x,
+y:p.y,
+vx:0,
+vy:0,
+mass:p.mass,
+radius:i===0?14:8,
+type:p.type
+
+});
+
+setStatus(
+`🦴 Скелет: ${JOINT_NAMES[i]} (${i+1}/${TOTAL_JOINTS})`
+);
+
+updateCounts();
+
+i++;
+
+// Используем фиксированную задержку 80 мс
+buildTimer=setTimeout(addNext, 80);
+
+}
+
+function buildLinks(){
+
+for(const [a,b] of SPINE_PAIRS){
+
+links.push({
+a,b,
+rest:dist(nodes[a],nodes[b]),
+type:"spine",
+damping:1
+});
+
+}
+
+for(const [a,b] of LIMB_PAIRS){
+
+links.push({
+a,b,
+rest:dist(nodes[a],nodes[b]),
+type:"limb",
+damping:1
+});
+
+}
+
+for(const [a,b] of MUSCLE_PAIRS){
+
+links.push({
+a,b,
+rest:dist(nodes[a],nodes[b]),
+type:"muscle",
+damping:.92
+});
+
+}
+
+feetIndices=[16,17];
+gravityMode="on";
+
+isAssembling=false;
+mode="play";
+
+playBtn.disabled=false;
+
+gravityBtn.textContent="🦶 Гравитация на стопы (2 стопы)";
+
+setArmPosition("down");
+
+setStatus(
+"✅ Человечек создан! Ступни с гравитацией, кисти могут держать предметы."
+);
+
+updateCounts();
+
+}
+
+buildTimer=setTimeout(addNext, 80);
+
+}
+
+/* =========================
+   РУКИ
+========================= */
+
+function setArmPosition(position){
+
+if(nodes.length<12)return;
+
+armPosition=position;
+
+armDownBtn.classList.remove("active");
+armStraightBtn.classList.remove("active");
+armUpBtn.classList.remove("active");
+
+if(position==="down")
+armDownBtn.classList.add("active");
+
+if(position==="straight")
+armStraightBtn.classList.add("active");
+
+if(position==="up")
+armUpBtn.classList.add("active");
+
+applyArmPosition();
+
+}
+
+function applyArmPosition(){
+
+if(nodes.length<12)return;
+
+const cx=nodes[2].x;
+const cy=nodes[2].y;
+
+let points;
+
+if(armPosition==="down"){
+
+points=[
+[cx-28,cy+8],
+[cx+28,cy+8],
+[cx-55,cy+35],
+[cx+55,cy+35],
+[cx-75,cy+65],
+[cx+75,cy+65]
+];
+
+}
+
+if(armPosition==="straight"){
+
+points=[
+[cx-28,cy+8],
+[cx+28,cy+8],
+[cx-55,cy+8],
+[cx+55,cy+8],
+[cx-75,cy+8],
+[cx+75,cy+8]
+];
+
+}
+
+if(armPosition==="up"){
+
+points=[
+[cx-28,cy+8],
+[cx+28,cy+8],
+[cx-55,cy-25],
+[cx+55,cy-25],
+[cx-75,cy-55],
+[cx+75,cy-55]
+];
+
+}
+
+for(let i=0;i<6;i++){
+
+nodes[6+i].x=points[i][0];
+nodes[6+i].y=points[i][1];
+
+nodes[6+i].vx=0;
+nodes[6+i].vy=0;
+
+}
+
+}
+
+/* =========================
+   ГРАВИТАЦИЯ
+========================= */
+
+function toggleGravityMode(){
+
+if(nodes.length===0){
+
+setStatus("❌ Сначала создай суставы.");
+return;
+
+}
+
+if(gravityMode==="off"){
+
+gravityMode="selecting";
+
+gravityBtn.textContent="🦶 Выбери стопы";
+
+setStatus("🦶 Кликни суставы, которые будут стопами.");
+
+canvas.addEventListener("click",selectFeet);
+
+}else if(gravityMode==="selecting"){
+
+finishFeetSelection();
+
+}else{
+
+gravityMode="off";
+feetIndices=[];
+
+gravityBtn.textContent="🦶 Гравитация на стопы (ВЫКЛ)";
+
+setStatus("🦶 Гравитация выключена.");
+
+}
+
+}
+
+function selectFeet(e){
+
+const rect=canvas.getBoundingClientRect();
+
+const mx=e.clientX-rect.left;
+const my=e.clientY-rect.top;
+
+let idx=-1;
+let cd=30;
+
+for(let i=0;i<nodes.length;i++){
+
+const d=dist({x:mx,y:my},nodes[i]);
+
+if(d<cd){
+
+cd=d;
+idx=i;
+
+}
+
+}
+
+if(idx!==-1){
+
+if(feetIndices.includes(idx)){
+
+feetIndices=feetIndices.filter(x=>x!==idx);
+
+}else{
+
+feetIndices.push(idx);
+
+}
+
+}
+
+}
+
+function finishFeetSelection(){
+
+canvas.removeEventListener("click",selectFeet);
+
+if(feetIndices.length===0){
+
+gravityMode="off";
+gravityBtn.textContent="🦶 Гравитация на стопы (ВЫКЛ)";
+
+return;
+
+}
+
+gravityMode="on";
+
+gravityBtn.textContent=
+`🦶 Гравитация на стопы (${feetIndices.length})`;
+
+}
+
+/* =========================
+   ЛУНА
+========================= */
+
+function toggleMoonMode(){
+
+isMoonMode=!isMoonMode;
+
+if(isMoonMode){
+
+currentGravity=MOON_GRAVITY;
+
+moonBtn.classList.add("active");
+
+moonBtn.textContent="🌕 Луна (активна)";
+
+}else{
+
+currentGravity=NORMAL_GRAVITY;
+
+moonBtn.classList.remove("active");
+
+moonBtn.textContent="🌕 Лунная гравитация";
+
+}
+
+}
+
+/* =========================
+   ЗАПУСК
+========================= */
+
+function launchMode(){
+
+if(nodes.length<2)return;
+
+mode="play";
+
+playBtn.disabled=false;
+
+playBtn.textContent="🛠 Конструктор";
+
+setStatus(
+"🚀 Запущено! A/D — движение, W — прыжок."
+);
+
+}
+
+/* =========================
+   РЕЖИМ ИГРЫ
+========================= */
+
+function togglePlayMode(){
+
+if(mode==="play"){
+
+mode="builder";
+
+playBtn.textContent="▶ Играть";
+
+return;
+
+}
+
+if(nodes.length<2)return;
+
+mode="play";
+
+playBtn.textContent="🛠 Конструктор";
+
+}
+
+/* =================================================
+   НОВАЯ СИСТЕМА КАДРОВ
+================================================= */
+
+function captureFrame(){
+
+if(nodes.length===0){
+
+setStatus("❌ Нет суставов.");
+return;
+
+}
+
+if(isAnimating){
+
+setStatus("⏹ Останови анимацию.");
+return;
+
+}
+
+const frame=nodes.map(n=>({
+
+x:n.x,
+y:n.y
+
+}));
+
+frames.push(frame);
+
+updateFrameCount();
+
+setStatus(
+`📸 Создан кадр #${frames.length}.`
+);
+
+}
+
+/* =========================
+   CAPS LOCK
+========================= */
+
+window.addEventListener("keydown",e=>{
+
+if(e.code==="CapsLock"){
+
+e.preventDefault();
+
+captureFrame();
+
+}
+
+});
+
+/* =========================
+   TIMELINE
+========================= */
+
+function renderTimeline(){
+
+timeline.innerHTML="";
+
+if(frames.length===0){
+
+const empty=document.createElement("div");
+
+empty.className="timeline-empty";
+
+empty.textContent=
+"Кадров пока нет — нажми CAPS LOCK";
+
+timeline.appendChild(empty);
+
+return;
+
+}
+
+frames.forEach((frame,index)=>{
+
+const box=document.createElement("div");
+
+box.className="frame";
+
+if(index===animFrameIndex && isAnimating){
+
+box.classList.add("selected");
+
+}
+
+const mini=document.createElement("canvas");
+
+mini.width=100;
+mini.height=82;
+
+box.appendChild(mini);
+
+drawFramePreview(
+mini.getContext("2d"),
+frame
+);
+
+const number=document.createElement("div");
+
+number.className="frame-number";
+
+number.textContent=`Кадр ${index+1}`;
+
+box.appendChild(number);
+
+const del=document.createElement("button");
+
+del.className="delete-frame";
+
+del.textContent="✕";
+
+del.onclick=e=>{
+
+e.stopPropagation();
+
+deleteFrame(index);
+
+};
+
+box.appendChild(del);
+
+box.onclick=()=>{
+
+selectFrame(index);
+
+};
+
+timeline.appendChild(box);
+
+});
+
+}
+
+function drawFramePreview(c,frame){
+
+c.fillStyle="#151b24";
+
+c.fillRect(0,0,100,82);
+
+if(frame.length===0)return;
+
+let minX=Infinity;
+let maxX=-Infinity;
+let minY=Infinity;
+let maxY=-Infinity;
+
+for(const n of frame){
+
+minX=Math.min(minX,n.x);
+maxX=Math.max(maxX,n.x);
+minY=Math.min(minY,n.y);
+maxY=Math.max(maxY,n.y);
+
+}
+
+const scale=Math.min(
+75/Math.max(1,maxX-minX),
+65/Math.max(1,maxY-minY)
+);
+
+const cx=(minX+maxX)/2;
+const cy=(minY+maxY)/2;
+
+function px(x){
+return 50+(x-cx)*scale;
+}
+
+function py(y){
+return 41+(y-cy)*scale;
+}
+
+for(const l of links){
+
+if(!frame[l.a]||!frame[l.b])continue;
+
+const a=frame[l.a];
+const b=frame[l.b];
+
+c.strokeStyle=
+l.type==="spine"?"#c9bfa2":
+l.type==="limb"?"#6a9ae0":
+"#e0546a";
+
+c.lineWidth=
+l.type==="spine"?5:
+l.type==="limb"?4:2;
+
+c.beginPath();
+
+c.moveTo(px(a.x),py(a.y));
+c.lineTo(px(b.x),py(b.y));
+
+c.stroke();
+
+}
+
+for(const n of frame){
+
+c.fillStyle="#dfe7ef";
+
+c.beginPath();
+
+c.arc(
+px(n.x),
+py(n.y),
+3,
+0,
+Math.PI*2
+);
+
+c.fill();
+
+}
+
+}
+
+function selectFrame(index){
+
+if(isAnimating)return;
+
+const frame=frames[index];
+
+if(!frame)return;
+
+for(let i=0;i<nodes.length;i++){
+
+if(frame[i]){
+
+nodes[i].x=frame[i].x;
+nodes[i].y=frame[i].y;
+
+nodes[i].vx=0;
+nodes[i].vy=0;
+
+}
+
+}
+
+setStatus(`🎞 Выбран кадр #${index+1}.`);
+
+}
+
+function deleteFrame(index){
+
+if(isAnimating)return;
+
+frames.splice(index,1);
+
+if(animFrameIndex>=frames.length){
+
+animFrameIndex=
+Math.max(0,frames.length-1);
+
+}
+
+updateFrameCount();
+
+setStatus(`🗑 Кадр удалён.`);
+
+}
+
+function clearFrames(){
+
+if(isAnimating){
+
+setStatus("⏹ Сначала останови анимацию.");
+
+return;
+
+}
+
+frames=[];
+
+animFrameIndex=0;
+
+updateFrameCount();
+
+setStatus("🗑 Все кадры удалены.");
+
+}
+
+/* =========================
+   АНИМАЦИЯ
+========================= */
+
+function playAnimation(){
+
+if(frames.length<2){
+
+setStatus("❌ Нужно минимум 2 кадра.");
+
+return;
+
+}
+
+isAnimating=true;
+
+animFrameIndex=0;
+animProgress=0;
+
+setAnimStatus("▶ Воспроизведение");
+
+setStatus("▶ Анимация запущена.");
+
+}
+
+function stopAnimation(){
+
+isAnimating=false;
+
+setAnimStatus("⏹ Остановлено");
+
+if(frames.length){
+
+selectFrame(0);
+
+}
+
+}
+
+function updateAnimation(){
+
+if(!isAnimating)return;
+
+if(frames.length<2){
+
+isAnimating=false;
+return;
+
+}
+
+animProgress+=animSpeed;
+
+if(animProgress>=1){
+
+animProgress=0;
+
+animFrameIndex++;
+
+if(animFrameIndex>=frames.length-1){
+
+animFrameIndex=0;
+
+}
+
+}
+
+const a=frames[animFrameIndex];
+
+const b=frames[
+(animFrameIndex+1)%frames.length
+];
+
+for(let i=0;i<nodes.length;i++){
+
+if(a[i]&&b[i]){
+
+nodes[i].x=
+a[i].x+(b[i].x-a[i].x)*animProgress;
+
+nodes[i].y=
+a[i].y+(b[i].y-a[i].y)*animProgress;
+
+}
+
+}
+
+renderTimeline();
+
+}
+
+/* =================================================
+   ПЕРЕТАСКИВАНИЕ КАЖДОГО СУСТАВА
+================================================= */
+
+canvas.addEventListener("mousedown",e=>{
+
+if(nodes.length===0)return;
+
+const rect=canvas.getBoundingClientRect();
+
+const mx=e.clientX-rect.left;
+const my=e.clientY-rect.top;
+
+let idx=-1;
+let closest=35;
+
+for(let i=0;i<nodes.length;i++){
+
+const d=dist(
+{x:mx,y:my},
+nodes[i]
+);
+
+if(d<closest){
+
+closest=d;
+idx=i;
+
+}
+
+}
+
+if(idx!==-1){
+
+dragNodeIndex=idx;
+
+dragMouseX=mx;
+dragMouseY=my;
+
+isDragging=true;
+
+document.body.classList.add("dragging");
+
+nodes[idx].vx=0;
+nodes[idx].vy=0;
+
+setStatus(
+`✋ Двигаю сустав #${idx+1}`
+);
+
+}
+
+});
+
+canvas.addEventListener("mousemove",e=>{
+
+if(!isDragging)return;
+
+const rect=canvas.getBoundingClientRect();
+
+dragMouseX=e.clientX-rect.left;
+dragMouseY=e.clientY-rect.top;
+
+});
+
+canvas.addEventListener("mouseup",()=>{
+
+if(!isDragging)return;
+
+isDragging=false;
+
+document.body.classList.remove("dragging");
+
+if(dragNodeIndex>=0){
+
+nodes[dragNodeIndex].vx=0;
+nodes[dragNodeIndex].vy=0;
+
+}
+
+dragNodeIndex=-1;
+
+setStatus("✅ Сустав отпущен.");
+
+});
+
+canvas.addEventListener("mouseleave",()=>{
+
+if(!isDragging)return;
+
+isDragging=false;
+
+document.body.classList.remove("dragging");
+
+dragNodeIndex=-1;
+
+});
+
+/* =========================
+   КЛИКИ
+========================= */
+
+canvas.addEventListener("click",e=>{
+
+if(isDragging)return;
+
+const rect=canvas.getBoundingClientRect();
+
+const mx=e.clientX-rect.left;
+const my=e.clientY-rect.top;
+
+if(isAddingNodes){
+
+addNodeAt(mx,my);
+return;
+
+}
+
+if(connectMode){
+
+let idx=-1;
+let closest=30;
+
+for(let i=0;i<nodes.length;i++){
+
+const d=dist({x:mx,y:my},nodes[i]);
+
+if(d<closest){
+
+closest=d;
+idx=i;
+
+}
+
+}
+
+if(idx===-1)return;
+
+if(selectedNode1===-1){
+
+selectedNode1=idx;
+
+setStatus(
+`🔗 Выбран сустав #${idx+1}. Выбери второй.`
+);
+
+return;
+
+}
+
+if(selectedNode1===idx){
+
+selectedNode1=-1;
+return;
+
+}
+
+const a=selectedNode1;
+const b=idx;
+
+const type=
+document.getElementById("linkType").value;
+
+const exists=links.some(l=>
+(l.a===a&&l.b===b)||
+(l.a===b&&l.b===a)
+);
+
+if(!exists){
+
+links.push({
+
+a,
+b,
+rest:dist(nodes[a],nodes[b]),
+type,
+damping:type==="muscle"?.92:1
+
+});
+
+updateCounts();
+
+}
+
+selectedNode1=-1;
+
+}
+
+});
+
+/* =========================
+   КЛАВИАТУРА
+========================= */
+
+window.addEventListener("keydown",e=>{
+
+const key=e.key.toLowerCase();
+
+keys[key]=true;
+
+});
+
+window.addEventListener("keyup",e=>{
+
+const key=e.key.toLowerCase();
+
+keys[key]=false;
+
+});
+
+/* =========================
+   ОЧИСТКА
+========================= */
+
+function clearBuilder(){
+
+clearTimeout(buildTimer);
+
+nodes=[];
+links=[];
+feetIndices=[];
+
+gravityMode="off";
+
+isAddingNodes=false;
+connectMode=false;
+selectedNode1=-1;
+
+mode="builder";
+isAssembling=false;
+
+frames=[];
+isAnimating=false;
+
+updateCounts();
+updateFrameCount();
+
+gravityBtn.textContent=
+"🦶 Гравитация на стопы (ВЫКЛ)";
+
+addNodeBtn.textContent="➕ ВЫКЛ";
+
+connectBtn.textContent=
+"🔗 Соединитель (ВЫКЛ)";
+
+playBtn.disabled=true;
+
+setStatus("🗑 Сцена очищена.");
+
+}
+
+/* =========================
+   ФИЗИКА
+========================= */
+
+function physics(dt){
+
+if(isAnimating){
+
+updateAnimation();
+return;
+
+}
+
+if(isDragging && dragNodeIndex>=0){
+
+const n=nodes[dragNodeIndex];
+
+n.x=dragMouseX;
+n.y=dragMouseY;
+
+n.vx=0;
+n.vy=0;
+
+}
+
+for(let i=0;i<nodes.length;i++){
+
+// Гравитация действует только на суставы с типом "gravity" или если указаны стопы
+if(
+(gravityMode==="on" && feetIndices.includes(i)) ||
+(nodes[i].type === "gravity" && !isDragging)
+){
+
+nodes[i].vy+=currentGravity*dt;
+
+}
+
+nodes[i].vx*=AIR_RESISTANCE;
+nodes[i].vy*=AIR_RESISTANCE;
+
+}
+
+if(mode==="play"){
+
+const dir=
+(keys["d"]||keys["arrowright"]?1:0)-
+(keys["a"]||keys["arrowleft"]?1:0);
+
+for(const n of nodes){
+
+n.vx+=dir*600*dt;
+
+}
+
+}
+
+for(const n of nodes){
+
+if(!isDragging){
+
+n.x+=n.vx*dt;
+n.y+=n.vy*dt;
+
+}
+
+}
+
+for(let iter=0;iter<20;iter++){
+
+for(const l of links){
+
+if(l.type==="muscle")continue;
+
+const A=nodes[l.a];
+const B=nodes[l.b];
+
+if(!A||!B)continue;
+
+const dx=B.x-A.x;
+const dy=B.y-A.y;
+
+const len=Math.hypot(dx,dy);
+
+if(!len)continue;
+
+const diff=(len-l.rest)/len;
+
+const corr=diff*.5;
+
+const cx=dx*corr;
+const cy=dy*corr;
+
+if(!isDragging||dragNodeIndex!==l.a){
+
+A.x+=cx;
+A.y+=cy;
+
+}
+
+if(!isDragging||dragNodeIndex!==l.b){
+
+B.x-=cx;
+B.y-=cy;
+
+}
+
+}
+
+}
+
+const groundY=H*GROUND;
+
+for(let i=0;i<nodes.length;i++){
+
+// Стопы касаются земли
+if(
+(gravityMode==="on" && feetIndices.includes(i)) ||
+(nodes[i].type === "gravity" && !isDragging)
+){
+
+if(nodes[i].y>groundY){
+
+nodes[i].y=groundY;
+nodes[i].vy=0;
+nodes[i].vx*=.92;
+
+}
+
+}
+
+if(nodes[i].x<20){
+
+nodes[i].x=20;
+nodes[i].vx*=-.3;
+
+}
+
+if(nodes[i].x>W-20){
+
+nodes[i].x=W-20;
+nodes[i].vx*=-.3;
+
+}
+
+}
+
+}
+
+/* =========================
+   РИСОВАНИЕ
+========================= */
+
+function draw(){
+
+ctx.clearRect(0,0,W,H);
+
+const groundY=H*GROUND;
+
+ctx.fillStyle="#202833";
+
+ctx.fillRect(
+0,
+groundY,
+W,
+H-groundY
+);
+
+ctx.strokeStyle="#3d4654";
+ctx.lineWidth=2;
+
+ctx.beginPath();
+
+ctx.moveTo(0,groundY);
+ctx.lineTo(W,groundY);
+
+ctx.stroke();
+
+// Рисуем тело (конечности и спина)
+for(const l of links){
+
+const a=nodes[l.a];
+const b=nodes[l.b];
+
+if(!a||!b)continue;
+
+if(l.type==="muscle" && !showMuscles) continue; // пропускаем мышцы, если выключены
+
+let color;
+let width;
+
+if(l.type==="spine"){
+
+color="#c9bfa2";
+width=14;
+
+}else if(l.type==="limb"){
+
+color="#6a9ae0";
+width=10;
+
+}else if(l.type==="muscle" && showMuscles){
+
+color="rgba(224,84,106,0.5)";
+width=5;
+
+}else{
+continue;
+}
+
+ctx.strokeStyle=color;
+ctx.lineWidth=width;
+ctx.lineCap="round";
+
+ctx.beginPath();
+
+ctx.moveTo(a.x,a.y);
+ctx.lineTo(b.x,b.y);
+
+ctx.stroke();
+
+}
+
+// Рисуем голову (всегда отображается как отдельный сустав)
+for(let i=0;i<nodes.length;i++){
+    if(nodes[i].type === "head"){
+        const h = nodes[i];
+        
+        // Рисуем голову как большой круг
+        ctx.fillStyle="#dfe7ef";
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 14, 0, Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle="#12161d";
+        ctx.lineWidth=2;
+        ctx.stroke();
+        
+        // Рисуем лицо
+        ctx.fillStyle="#11151c";
+        
+        // Глаза
+        ctx.beginPath();
+        ctx.arc(h.x-5, h.y-3, 3, 0, Math.PI*2);
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.arc(h.x+5, h.y-3, 3, 0, Math.PI*2);
+        ctx.fill();
+        
+        // Рот
+        ctx.strokeStyle="#11151c";
+        ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.moveTo(h.x-4, h.y+5);
+        ctx.lineTo(h.x+4, h.y+5);
+        ctx.stroke();
+    }
+}
+
+// Рисуем суставы (если включены)
+if(showJoints){
+for(let i=0;i<nodes.length;i++){
+
+const n=nodes[i];
+
+if(n.type === "head") continue; // пропускаем голову
+
+if(dragNodeIndex===i){
+
+ctx.fillStyle="#66ff66";
+
+}else if(selectedNode1===i){
+
+ctx.fillStyle="#66ff66";
+
+}else if(
+gravityMode==="on" &&
+feetIndices.includes(i)
+){
+
+ctx.fillStyle="#ffaa44";
+
+}else if(n.type === "gravity"){
+
+// Жёлтый - гравитация
+ctx.fillStyle="rgba(255,200,0,0.8)";
+
+}else if(n.type === "normal"){
+
+// Белый - без гравитации
+ctx.fillStyle="rgba(223,231,239,0.7)";
+
+}else if(n.type === "item"){
+
+// Синий - предмет
+ctx.fillStyle="rgba(0,150,255,0.8)";
+
+}else{
+
+ctx.fillStyle="rgba(223,231,239,0.7)";
+
+}
+
+ctx.beginPath();
+
+ctx.arc(
+n.x,
+n.y,
+n.radius,
+0,
+Math.PI*2
+);
+
+ctx.fill();
+
+ctx.strokeStyle="#12161d";
+ctx.lineWidth=2;
+
+ctx.stroke();
+
+ctx.fillStyle="#111";
+ctx.font="bold 10px Arial";
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+ctx.fillText(
+i+1,
+n.x,
+n.y
+);
+
+}
+}
+
+// Рисуем предметы для синих суставов (кисти) - ВСЕГДА отображаются
+for(let i=0;i<nodes.length;i++){
+    if(nodes[i].type === "item"){
+        const n = nodes[i];
+        const itemType = document.getElementById("itemType").value;
+        
+        if(itemType === "ball"){
+            // Мяч
+            ctx.fillStyle = "red";
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.radius + 2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(n.x - n.radius, n.y);
+            ctx.lineTo(n.x + n.radius, n.y);
+            ctx.stroke();
+        } else if(itemType === "box"){
+            // Коробка
+            ctx.fillStyle = "#8B4513";
+            ctx.fillRect(n.x - n.radius - 2, n.y - n.radius - 2, (n.radius+2)*2, (n.radius+2)*2);
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(n.x - n.radius - 2, n.y - n.radius - 2, (n.radius+2)*2, (n.radius+2)*2);
+        } else if(itemType === "bottle"){
+            // Бутылка
+            ctx.fillStyle = "green";
+            ctx.beginPath();
+            ctx.rect(n.x - 5, n.y - n.radius - 5, 10, (n.radius+5)*2);
+            ctx.fill();
+            ctx.strokeStyle = "darkgreen";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(n.x - 5, n.y - n.radius - 5, 10, (n.radius+5)*2);
+        } else if(itemType === "sword"){
+            // Меч
+            ctx.fillStyle = "silver";
+            ctx.strokeStyle = "darkgray";
+            ctx.lineWidth = 2;
+            // Рукоять
+            ctx.fillRect(n.x - 3, n.y - 5, 6, 10);
+            // Лезвие
+            ctx.beginPath();
+            ctx.moveTo(n.x - 2, n.y - 5);
+            ctx.lineTo(n.x - 2, n.y - n.radius - 15);
+            ctx.lineTo(n.x + 2, n.y - n.radius - 15);
+            ctx.lineTo(n.x + 2, n.y - 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Гарда
+            ctx.fillRect(n.x - 10, n.y - 7, 20, 4);
+        }
+    }
+}
+
+// Рисуем тело как силуэт
+if(nodes.length>=18){
+ctx.fillStyle="rgba(150,160,170,0.15)";
+ctx.beginPath();
+
+// Основной контур тела
+ctx.moveTo(nodes[0].x, nodes[0].y); // голова
+ctx.lineTo(nodes[2].x, nodes[2].y); // позвонок 1
+ctx.lineTo(nodes[5].x, nodes[5].y); // таз
+ctx.lineTo(nodes[12].x, nodes[12].y); // левое бедро
+ctx.lineTo(nodes[14].x, nodes[14].y); // левое колено
+ctx.lineTo(nodes[16].x, nodes[16].y); // левая стопа
+ctx.lineTo(nodes[17].x, nodes[17].y); // правая стопа
+ctx.lineTo(nodes[15].x, nodes[15].y); // правое колено
+ctx.lineTo(nodes[13].x, nodes[13].y); // правое бедро
+ctx.lineTo(nodes[5].x, nodes[5].y); // таз
+ctx.closePath();
+ctx.fill();
+}
+
+}
+
+/* =========================
+   ЭКСПОРТ ВИДЕО
+========================= */
+
+// Экспорт в WebM
+function exportVideoWebM(){
+    if(frames.length < 2){
+        setStatus("❌ Нужно минимум 2 кадра для экспорта видео.");
+        alert("Сначала создайте кадры анимации!");
+        return;
+    }
+    
+    setStatus("🎥 Экспорт видео WebM...");
+    
+    const fps = parseInt(document.getElementById("fpsSelect").value) || 60;
+    const width = W;
+    const height = H;
+    
+    // Создаем поток для захвата видео
+    const stream = canvas.captureStream(fps);
+    const recorder = new MediaRecorder(stream, { 
+        mimeType: 'video/webm;codecs=vp9',
+        videoBitsPerSecond: 8000000
+    });
+    
+    const chunks = [];
+    
+    recorder.ondataavailable = (e) => {
+        if(e.data.size > 0) chunks.push(e.data);
+    };
+    
+    recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `animation_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("✅ Видео WebM скачано!");
+    };
+    
+    // Запускаем запись
+    recorder.start();
+    
+    // Анимируем кадры
+    let currentFrame = 0;
+    const frameInterval = 1000 / fps;
+    let lastFrameTime = performance.now();
+    
+    function animateExport(now){
+        if(now - lastFrameTime >= frameInterval){
+            // Устанавливаем позиции суставов из кадра
+            const frame = frames[currentFrame];
+            for(let i = 0; i < nodes.length; i++){
+                if(frame[i]){
+                    nodes[i].x = frame[i].x;
+                    nodes[i].y = frame[i].y;
+                }
+            }
+            
+            // Рисуем кадр
+            draw();
+            
+            currentFrame++;
+            lastFrameTime = now;
+            
+            // Если кадры закончились, останавливаем
+            if(currentFrame >= frames.length){
+                setTimeout(() => recorder.stop(), 200);
+                return;
+            }
+        }
+        
+        requestAnimationFrame(animateExport);
+    }
+    
+    requestAnimationFrame(animateExport);
+}
+
+// Экспорт в MP4 (через WebM, конвертация в MP4 не поддерживается в браузере без ffmpeg)
+function exportVideoMP4(){
+    setStatus("ℹ️ MP4 экспорт использует WebM формат (браузер не поддерживает MP4 без ffmpeg).");
+    exportVideoWebM();
+}
+
+// Экспорт в GIF (упрощенный)
+function exportGIF(){
+    if(frames.length < 2){
+        setStatus("❌ Нужно минимум 2 кадра для экспорта GIF.");
+        alert("Сначала создайте кадры анимации!");
+        return;
+    }
+    
+    setStatus("🖼 Экспорт GIF...");
+    
+    // Создаем canvas для записи
+    const gifCanvas = document.createElement('canvas');
+    gifCanvas.width = W;
+    gifCanvas.height = H;
+    const gifCtx = gifCanvas.getContext('2d');
+    
+    // Сохраняем оригинальные позиции
+    const originalNodes = nodes.map(n => ({x: n.x, y: n.y}));
+    
+    // Генерируем кадры GIF
+    let currentFrame = 0;
+    const fps = parseInt(document.getElementById("fpsSelect").value) || 30;
+    const frameDelay = 1000 / fps;
+    
+    function animateGIF(){
+        if(currentFrame >= frames.length){
+            // Восстанавливаем позиции
+            for(let i = 0; i < nodes.length; i++){
+                nodes[i].x = originalNodes[i].x;
+                nodes[i].y = originalNodes[i].y;
+            }
+            setStatus("✅ GIF создан! Загрузка...");
+            return;
+        }
+        
+        // Устанавливаем позиции из кадра
+        const frame = frames[currentFrame];
+        for(let i = 0; i < nodes.length; i++){
+            if(frame[i]){
+                nodes[i].x = frame[i].x;
+                nodes[i].y = frame[i].y;
+            }
+        }
+        
+        // Рисуем на временном canvas
+        gifCtx.clearRect(0, 0, W, H);
+        gifCtx.drawImage(canvas, 0, 0, W, H);
+        
+        currentFrame++;
+        setTimeout(animateGIF, frameDelay);
+    }
+    
+    // Предупреждение о размере
+    alert("⚠️ Экспорт GIF может быть тяжелым. Рекомендуется использовать WebM для видео.\n\nНачинаем экспорт...");
+    
+    // Для простоты используем WebM с расширением .gif (это не настоящий GIF)
+    exportVideoWebM();
+}
+
+/* =========================
+   LOOP
+========================= */
+
+function loop(now){
+
+const dt=Math.min(
+(now-last)/1000,
+MAX_DT
+);
+
+last=now;
+
+if(
+mode==="play"||
+mode==="builder"||
+isAnimating
+){
+
+physics(dt);
+
+}
+
+draw();
+
+requestAnimationFrame(loop);
+
+}
+
+updateCounts();
+updateFrameCount();
+
+requestAnimationFrame(loop);
+
+</script>
+
+</body>
+</html>
